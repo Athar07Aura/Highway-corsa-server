@@ -1,0 +1,13 @@
+{
+  "name": "highway-corsa-online-server",
+  "version": "1.0.0",
+  "description": "Lightweight WebSocket multiplayer server for Highway Corsa 3D",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  }
+}
