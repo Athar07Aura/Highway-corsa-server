@@ -6,7 +6,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000;
 const app = express();
 
-// Serve the game files from /public
+// Serve the latest game files from /public
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (_req, res) => {
@@ -40,7 +40,21 @@ function broadcastRoom(code, payload, excludeId) {
   }
 }
 
+// Keepalive ping every 25s so Render/Railway proxies do not drop idle connections
+const heartbeat = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) return ws.terminate();
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 25000);
+
+wss.on('close', () => clearInterval(heartbeat));
+
 wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+
   const playerId = String(nextPlayerId++);
   let currentRoom = null;
 
@@ -78,7 +92,6 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    // Relay live car telemetry (position, speed, score, lives) to everyone else in the room
     if (data.t === 's' && currentRoom) {
       const room = rooms.get(currentRoom);
       if (!room) return;
@@ -103,8 +116,9 @@ wss.on('connection', (ws) => {
   }
 
   ws.on('close', leaveRoom);
+  ws.on('error', leaveRoom);
 });
 
 server.listen(PORT, () => {
-  console.log(`Highway Corsa 3D server running at http://localhost:${PORT}`);
+  console.log(`Highway Corsa 3D server running on port ${PORT}`);
 });
